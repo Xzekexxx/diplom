@@ -14,6 +14,10 @@ def process_webhook_event(event_id: int) -> None:
     asyncio.run(_run_process_webhook_event(event_id))
 
 
+async def process_webhook_event_inline(event_id: int) -> None:
+    await _process_webhook_event(event_id)
+
+
 async def _run_process_webhook_event(event_id: int) -> None:
     try:
         await _process_webhook_event(event_id)

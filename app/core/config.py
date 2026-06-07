@@ -17,6 +17,7 @@ class Settings(BaseSettings):
 
     CELERY_BROKER_URL: str = "redis://localhost:6379/0"
     CELERY_RESULT_BACKEND: str = "redis://localhost:6379/0"
+    USE_CELERY: bool = True
 
     SMTP_HOST: str = ""
     SMTP_PORT: int = 587

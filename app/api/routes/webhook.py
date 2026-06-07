@@ -2,7 +2,7 @@ import json
 import secrets
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -14,7 +14,7 @@ from app.schemas.DeliveryAttempt import DeliveryAttemptOut
 from app.schemas.user import Users
 from app.schemas.webhook import IncomingWebhookAccepted, WebhookEndpointCreate, WebhookEndpointOut, WebhookEndpointUpdate
 from app.services.signatures import validate_signature
-from app.tasks.process_webhook import process_webhook_event
+from app.tasks.process_webhook import process_webhook_event, process_webhook_event_inline
 
 settings = get_settings()
 webhook = APIRouter(prefix=settings.API_PREFIX, tags=["webhooks"])
@@ -114,6 +114,7 @@ async def delete_endpoint(
 async def receive_webhook(
     endpoint_token: str,
     request: Request,
+    background_tasks: BackgroundTasks,
     db: Annotated[AsyncSession, Depends(get_session)],
 ):
     endpoint = (
@@ -153,12 +154,15 @@ async def receive_webhook(
     await db.commit()
     await db.refresh(event)
 
-    try:
-        process_webhook_event.delay(event.id)
-    except Exception as exc:
-        event.status = "queue_failed"
-        event.error_message = str(exc)
-        await db.commit()
+    if settings.USE_CELERY:
+        try:
+            process_webhook_event.delay(event.id)
+        except Exception as exc:
+            event.error_message = f"Celery queue unavailable, scheduled inline processing: {exc}"
+            await db.commit()
+            background_tasks.add_task(process_webhook_event_inline, event.id)
+    else:
+        background_tasks.add_task(process_webhook_event_inline, event.id)
 
     return IncomingWebhookAccepted(event_id=event.id, status=event.status)
 
@@ -178,4 +182,3 @@ async def list_deliveries(
     ).scalars().all()
 
     return deliveries
-
