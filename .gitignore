@@ -1,0 +1,59 @@
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Local environment variables and secrets
+.env
+.env.*
+!.env.example
+!.env.docker.example
+
+# Logs and runtime files
+*.log
+*.pid
+*.tmp
+*.bak
+
+# Database/local storage
+*.sqlite
+*.sqlite3
+*.db
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
+
+# IDE and OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Codex/local agent metadata
+.agents/
+.codex/
+
+# Generated diploma/presentation materials, not application source
+Презентация ВКР - Incoming Webhook Manager.pptx
+Текст выступления ВКР - Incoming Webhook Manager.docx
+Текст выступления ВКР - Incoming Webhook Manager.txt
+Техническое задание - Incoming Webhook Manager.docx
+economic_tables_webhook_manager.xlsx
+project_structure_diagram.png
+project_structure_diagram.svg
+project_tree_white.png
+project_tree_white_large.png
+project_tree_white_two_parts.png

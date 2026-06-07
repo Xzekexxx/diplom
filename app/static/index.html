@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Incoming Webhook Manager</title>
+    <link rel="stylesheet" href="/static/styles.css">
+  </head>
+  <body>
+    <main id="auth-screen" class="auth-layout">
+      <section class="auth-panel">
+        <div class="brand-row">
+          <span class="brand-mark">WM</span>
+          <div>
+            <h1>Webhook Manager</h1>
+            <p>Операционная панель приема и доставки событий</p>
+          </div>
+        </div>
+
+        <div class="auth-tabs" role="tablist">
+          <button class="tab-button active" data-auth-tab="login" type="button">Вход</button>
+          <button class="tab-button" data-auth-tab="register" type="button">Регистрация</button>
+        </div>
+
+        <form id="login-form" class="auth-form">
+          <label>
+            <span>Пользователь</span>
+            <input name="username" autocomplete="username" required>
+          </label>
+          <label>
+            <span>Пароль</span>
+            <input name="password" type="password" autocomplete="current-password" required>
+          </label>
+          <button class="primary-button" type="submit">Войти</button>
+        </form>
+
+        <form id="register-form" class="auth-form hidden">
+          <label>
+            <span>Пользователь</span>
+            <input name="username" autocomplete="username" required>
+          </label>
+          <label>
+            <span>Email</span>
+            <input name="email" type="email" autocomplete="email" required>
+          </label>
+          <label>
+            <span>Пароль</span>
+            <input name="password" type="password" autocomplete="new-password" required>
+          </label>
+          <button class="primary-button" type="submit">Создать аккаунт</button>
+        </form>
+      </section>
+    </main>
+
+    <main id="app-screen" class="app-shell hidden">
+      <aside class="sidebar">
+        <div class="sidebar-brand">
+          <span class="brand-mark">WM</span>
+          <div>
+            <strong>Webhook Manager</strong>
+            <span>Production Console</span>
+          </div>
+        </div>
+
+        <nav class="nav-list" aria-label="Основная навигация">
+          <button class="nav-item active" data-section="overview" type="button">Обзор</button>
+          <button class="nav-item" data-section="endpoints" type="button">Endpoints</button>
+          <button class="nav-item" data-section="channels" type="button">Каналы</button>
+          <button class="nav-item" data-section="rules" type="button">Правила</button>
+          <button class="nav-item" data-section="intake" type="button">Приемка</button>
+          <button class="nav-item" data-section="events" type="button">События</button>
+          <button class="nav-item" data-section="deliveries" type="button">Доставки</button>
+        </nav>
+      </aside>
+
+      <section class="workspace">
+        <header class="topbar">
+          <div>
+            <h2 id="section-title">Обзор</h2>
+            <p id="section-subtitle">Состояние входящих точек, правил и уведомлений</p>
+          </div>
+          <div class="user-block">
+            <span id="current-user">-</span>
+            <button id="refresh-all" class="secondary-button" type="button">Обновить</button>
+            <button id="logout-button" class="ghost-button" type="button">Выйти</button>
+          </div>
+        </header>
+
+        <section id="overview" class="content-section active">
+          <div class="metric-grid">
+            <article class="metric-box">
+              <span>Endpoints</span>
+              <strong id="metric-endpoints">0</strong>
+            </article>
+            <article class="metric-box">
+              <span>Каналы</span>
+              <strong id="metric-channels">0</strong>
+            </article>
+            <article class="metric-box">
+              <span>События</span>
+              <strong id="metric-events">0</strong>
+            </article>
+            <article class="metric-box">
+              <span>Доставки</span>
+              <strong id="metric-deliveries">0</strong>
+            </article>
+          </div>
+
+          <div class="two-column">
+            <section class="panel">
+              <div class="panel-head">
+                <h3>Последние события</h3>
+                <button class="text-button" data-section-link="events" type="button">Открыть</button>
+              </div>
+              <div id="overview-events" class="compact-list"></div>
+            </section>
+
+            <section class="panel">
+              <div class="panel-head">
+                <h3>Активные endpoints</h3>
+                <button class="text-button" data-section-link="endpoints" type="button">Открыть</button>
+              </div>
+              <div id="overview-endpoints" class="compact-list"></div>
+            </section>
+          </div>
+        </section>
+
+        <section id="endpoints" class="content-section">
+          <div class="two-column">
+            <form id="endpoint-form" class="panel form-panel">
+              <div class="panel-head">
+                <h3>Новый endpoint</h3>
+              </div>
+              <label>
+                <span>Название</span>
+                <input name="name" placeholder="Payments intake" required>
+              </label>
+              <label>
+                <span>Тип источника</span>
+                <input name="source_type" value="custom" required>
+              </label>
+              <label class="checkbox-row">
+                <input name="is_active" type="checkbox" checked>
+                <span>Активен</span>
+              </label>
+              <button class="primary-button" type="submit">Создать endpoint</button>
+            </form>
+
+            <section class="panel">
+              <div class="panel-head">
+                <h3>Точки приема</h3>
+                <button id="reload-endpoints" class="secondary-button" type="button">Обновить</button>
+              </div>
+              <div id="endpoint-list" class="table-wrap"></div>
+            </section>
+          </div>
+        </section>
+
+        <section id="channels" class="content-section">
+          <div class="two-column">
+            <form id="channel-form" class="panel form-panel">
+              <div class="panel-head">
+                <h3>Новый канал уведомлений</h3>
+              </div>
+              <label>
+                <span>Название</span>
+                <input name="name" placeholder="Operations Slack" required>
+              </label>
+              <label>
+                <span>Тип канала</span>
+                <select name="channel_type" id="channel-type">
+                  <option value="slack">Slack</option>
+                  <option value="email">Email</option>
+                  <option value="webhook">Outgoing webhook</option>
+                </select>
+              </label>
+              <div id="channel-config-fields" class="dynamic-fields"></div>
+              <label class="checkbox-row">
+                <input name="is_active" type="checkbox" checked>
+                <span>Активен</span>
+              </label>
+              <button class="primary-button" type="submit">Создать канал</button>
+            </form>
+
+            <section class="panel">
+              <div class="panel-head">
+                <h3>Каналы</h3>
+                <button id="reload-channels" class="secondary-button" type="button">Обновить</button>
+              </div>
+              <div id="channel-list" class="table-wrap"></div>
+            </section>
+          </div>
+        </section>
+
+        <section id="rules" class="content-section">
+          <div class="two-column">
+            <form id="rule-form" class="panel form-panel">
+              <div class="panel-head">
+                <h3>Новое правило</h3>
+              </div>
+              <label>
+                <span>Endpoint</span>
+                <select name="endpoint_id" id="rule-endpoint-select" required></select>
+              </label>
+              <label>
+                <span>Название</span>
+                <input name="name" placeholder="High priority incident" required>
+              </label>
+              <div class="form-grid">
+                <label>
+                  <span>Поле</span>
+                  <input name="field" placeholder="event.type" required>
+                </label>
+                <label>
+                  <span>Оператор</span>
+                  <select name="operator">
+                    <option value="equals">equals</option>
+                    <option value="not_equals">not_equals</option>
+                    <option value="contains">contains</option>
+                    <option value="not_contains">not_contains</option>
+                    <option value="exists">exists</option>
+                    <option value="not_exists">not_exists</option>
+                    <option value="starts_with">starts_with</option>
+                    <option value="ends_with">ends_with</option>
+                    <option value="gt">gt</option>
+                    <option value="gte">gte</option>
+                    <option value="lt">lt</option>
+                    <option value="lte">lte</option>
+                    <option value="in">in</option>
+                    <option value="regex">regex</option>
+                  </select>
+                </label>
+              </div>
+              <label>
+                <span>Значение</span>
+                <input name="value" placeholder="incident">
+              </label>
+              <label>
+                <span>Шаблон сообщения</span>
+                <textarea name="message_template" rows="3" required>New event: {event.type}</textarea>
+              </label>
+              <div>
+                <span class="field-title">Каналы доставки</span>
+                <div id="rule-channel-checks" class="check-list"></div>
+              </div>
+              <button class="primary-button" type="submit">Создать правило</button>
+            </form>
+
+            <section class="panel">
+              <div class="panel-head">
+                <h3>Правила endpoint</h3>
+                <button id="reload-rules" class="secondary-button" type="button">Обновить</button>
+              </div>
+              <div id="rule-list" class="table-wrap"></div>
+            </section>
+          </div>
+        </section>
+
+        <section id="intake" class="content-section">
+          <div class="two-column">
+            <form id="intake-form" class="panel form-panel">
+              <div class="panel-head">
+                <h3>Приемочный webhook-тест</h3>
+              </div>
+              <label>
+                <span>Endpoint</span>
+                <select name="endpoint_id" id="intake-endpoint-select" required></select>
+              </label>
+              <label>
+                <span>Тип события</span>
+                <input name="event_type" value="incoming.test" required>
+              </label>
+              <label>
+                <span>Payload JSON</span>
+                <textarea name="payload" rows="12" spellcheck="false">{
+  "event": {
+    "type": "incident",
+    "priority": "high"
+  },
+  "project": {
+    "name": "payments"
+  },
+  "message": "Manual acceptance test"
+}</textarea>
+              </label>
+              <button class="primary-button" type="submit">Отправить webhook</button>
+            </form>
+
+            <section class="panel">
+              <div class="panel-head">
+                <h3>Результат приемки</h3>
+              </div>
+              <div class="key-values">
+                <div>
+                  <span>URL</span>
+                  <code id="intake-url">-</code>
+                </div>
+                <div>
+                  <span>Подпись</span>
+                  <code id="intake-signature">-</code>
+                </div>
+              </div>
+              <pre id="intake-result" class="json-output">{}</pre>
+            </section>
+          </div>
+        </section>
+
+        <section id="events" class="content-section">
+          <section class="panel">
+            <div class="panel-head">
+              <h3>Входящие события</h3>
+              <button id="reload-events" class="secondary-button" type="button">Обновить</button>
+            </div>
+            <div id="event-list" class="table-wrap"></div>
+          </section>
+        </section>
+
+        <section id="deliveries" class="content-section">
+          <section class="panel">
+            <div class="panel-head">
+              <h3>Попытки доставки</h3>
+              <button id="reload-deliveries" class="secondary-button" type="button">Обновить</button>
+            </div>
+            <div id="delivery-list" class="table-wrap"></div>
+          </section>
+        </section>
+      </section>
+    </main>
+
+    <div id="toast" class="toast hidden" role="status"></div>
+    <script src="/static/app.js"></script>
+  </body>
+</html>
